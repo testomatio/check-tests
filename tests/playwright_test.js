@@ -224,6 +224,20 @@ test.describe.only('my test', () => {
         },
       ]);
     });
+
+    it('should skip annotations from variables and spreads', () => {
+      source = `
+        const issue = { type: 'issue', description: 'BUG-1' };
+        test('with dynamic annotations', {
+          tag: '@smoke',
+          annotation: [issue, ...extra, { ...issue, type: 'perf', description: 'slow' }],
+        }, async () => {});
+      `;
+      ast = jsParser.parse(source, { sourceType: 'unambiguous' });
+      const tests = playwrightParser(ast, '', source);
+      expect(tests[0].tags).to.deep.equal(['smoke']);
+      expect(tests[0].annotations).to.deep.equal([{ type: 'perf', description: 'slow' }]);
+    });
   });
 
   it('should parse playwright-ts tests with params', () => {

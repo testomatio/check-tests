@@ -166,24 +166,19 @@ const playwright = {
 
     // parse ANNOTATIONS
 
+    // only literal objects can be parsed statically; variables and spreads are skipped
+    const toAnnotation = obj =>
+      Object.fromEntries(obj.properties.filter(p => p.key?.name).map(p => [p.key.name, p.value.value]));
+
     propertiesWithAnnotations.forEach(prop => {
       // annotations as array: [{type: 'text, description?: 'text'}]
       if (prop.value.type === 'ArrayExpression') {
-        const annotationProperties = prop.value.elements.map(el => el.properties);
-        annotationProperties.forEach(annotationProp => {
-          const annotation = {};
-          annotationProp.forEach(prop => {
-            annotation[prop.key.name] = prop.value.value;
-          });
-          testProps.annotations.push(annotation);
-        });
+        prop.value.elements
+          .filter(el => el?.type === 'ObjectExpression')
+          .forEach(el => testProps.annotations.push(toAnnotation(el)));
         // single annotation: {type: 'text, description?: 'text'}
       } else if (prop.value.type === 'ObjectExpression') {
-        const annotation = {};
-        prop.value.properties.forEach(prop => {
-          annotation[prop.key.name] = prop.value.value;
-        });
-        testProps.annotations.push(annotation);
+        testProps.annotations.push(toAnnotation(prop.value));
       }
     });
 
