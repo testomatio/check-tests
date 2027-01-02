@@ -320,6 +320,22 @@ test.describe.only('my test', () => {
     expect(tests[3].name).to.equal('test with test.skip annonation inside');
   });
 
+  for (const modifier of ['skip', 'fixme', 'fail', 'slow']) {
+    it(`ignores boolean test.${modifier} conditions in TypeScript without dropping named tests`, () => {
+      source = `
+        test('outer', async () => {
+          test.${modifier}(true, 'enabled');
+          test.${modifier}(false, 'disabled');
+        });
+        test.${modifier}('true', async () => {});
+      `;
+      const program = tsParser.parse(source, { loc: true, range: true, tokens: true });
+      const tests = playwrightParser({ program, type: 'File' }, '', source);
+
+      expect(tests.map(t => t.name)).to.deep.equal(['outer', 'true']);
+    });
+  }
+
   it('should parse playwright-js tests with skip() annotation for the description and test sections', () => {
     source = fs.readFileSync('./example/playwright/skip.js').toString();
     ast = jsParser.parse(source, { sourceType: 'unambiguous' });

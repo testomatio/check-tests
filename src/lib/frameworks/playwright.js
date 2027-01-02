@@ -103,10 +103,10 @@ module.exports = (ast, file = '', source = '', opts = {}) => {
           path.parent.object.name || path.parent.object.property?.name || path.parent.object.callee?.object?.name;
 
         if (testNames.includes(name)) {
-          // test or it
-          if (!hasStringOrTemplateArgument(path.parentPath.container)) return;
-
           const testName = getStringValue(path.parentPath.container);
+          // TypeScript represents both boolean conditions and string titles as Literal nodes.
+          if (typeof testName !== 'string') return;
+
           const suites = currentSuite.filter(s => getEndLineNumber({ container: s }) >= getLineNumber(path));
           tests.push({
             name: testName,
